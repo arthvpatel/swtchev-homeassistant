@@ -1,3 +1,5 @@
+# Adds charger-control limits from DigitalN/Swtch-Switcher; modified 2026-12-06.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Constants for the Swtch EV Charger integration."""
 
 from __future__ import annotations
@@ -17,4 +19,12 @@ CONF_ENERGY_OFFSET = "energy_offset_wh"
 # Account the charger web UI logs in with
 DEFAULT_USERNAME = "admin"
 
-PLATFORMS = ["sensor", "binary_sensor"]
+PLATFORMS = ["sensor", "binary_sensor", "number", "switch"]
+
+MIN_CURRENT = 6
+PAUSE_CURRENT = 1
+DEFAULT_CURRENT_CEILING = 32
+MAX_CURRENT_CEILING = 48
+EVSE_ID = 1
+CONNECTOR_ID = 1
+CURRENT_LIMIT_COMPONENT = "ConnectorCtrlr"

@@ -1,3 +1,5 @@
+# Adds Swtch-network health from DigitalN/Swtch-Switcher; modified 2026-12-06.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Binary sensor platform for Swtch EV Charger."""
 
 from __future__ import annotations
@@ -51,6 +53,14 @@ BINARY_SENSORS: tuple[SwtchBinarySensorDescription, ...] = (
         device_class=BinarySensorDeviceClass.BATTERY_CHARGING,
         value_type="active",
     ),
+    SwtchBinarySensorDescription(
+        key="swtch_network_online",
+        name="Swtch Network Online",
+        path=("_network", "data", "info", "profile", "isOcppOnline"),
+        entity_category=EntityCategory.DIAGNOSTIC,
+        device_class=BinarySensorDeviceClass.CONNECTIVITY,
+        value_type="ocpp_online",
+    ),
 )
 
 
@@ -84,6 +94,20 @@ class SwtchBinarySensorEntity(SwtchCoordinatorEntity, BinarySensorEntity):
 
         if desc.value_type == "bool":
             return bool(nested_get(data, desc.path, False))
+
+        if desc.value_type == "ocpp_online":
+            value = nested_get(data, desc.path)
+            if value is None:
+                value = nested_get(
+                    data, ("_network", "data", "info", "profile", "is_ocpp_online")
+                )
+            if isinstance(value, bool):
+                return value
+            if isinstance(value, str) and value.lower() in ("true", "false"):
+                return value.lower() == "true"
+            if isinstance(value, int) and value in (0, 1):
+                return bool(value)
+            return None
 
         if desc.value_type == "connected":
             cp_status = nested_get(

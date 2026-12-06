@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect to Swtch EV Charger",
-        "description": "Enter the charger's IP address and polling settings.",
+        "description": "Enter the charger's IP address and polling settings. If authentication is required, the integration first tries to read the factory login from the charger.",
         "data": {
           "host": "IP address",
           "scan_interval": "Scan interval (seconds)",
@@ -12,14 +12,14 @@
       },
       "password": {
         "title": "Charger admin password",
-        "description": "The field is pre-filled with the factory password the charger web interface uses. If you changed the admin password, enter yours instead. The integration logs in and renews its token automatically.",
+        "description": "Automatic login was unavailable. The field is pre-filled with the factory password when it can be read. If you changed the admin password, enter yours instead.",
         "data": {
           "password": "Admin password"
         }
       },
       "password_not_found": {
         "title": "Charger admin password",
-        "description": "Couldn't read the factory password from the charger web interface. Enter the charger's admin password; the README explains how to find the factory password. The integration logs in and renews its token automatically.",
+        "description": "Couldn't read a working password from the charger web interface. Enter the charger's admin password; the README explains where to find the factory password.",
         "data": {
           "password": "Admin password"
         }
@@ -33,7 +33,7 @@
       },
       "reauth_confirm": {
         "title": "Charger requires a password",
-        "description": "The charger now requires the admin password (for example after a firmware update). Enter it to continue.",
+        "description": "The charger now requires authentication and automatic login was unavailable. Enter the admin password to continue.",
         "data": {
           "password": "Admin password"
         }
