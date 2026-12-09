@@ -1,10 +1,18 @@
+# Adds session-energy and link-health features from DigitalN/Swtch-Switcher;
+# modified 2026-12-06. SPDX-License-Identifier: GPL-3.0-or-later
 """Sensor platform for Swtch EV Charger."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+    SensorStateClass,
+)
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     EntityCategory,
@@ -17,6 +25,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import CONF_ENERGY_OFFSET, DOMAIN
+from .coordinator import SwtchDataUpdateCoordinator
 from .entity import SwtchCoordinatorEntity
 from .helpers import meter_wh, nested_get
 
@@ -230,7 +239,14 @@ async def async_setup_entry(
     """Set up Swtch sensors."""
     coordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
     async_add_entities(
-        [SwtchSensorEntity(coordinator, description, entry) for description in SENSORS]
+        [
+            *(
+                SwtchSensorEntity(coordinator, description, entry)
+                for description in SENSORS
+            ),
+            SwtchSessionEnergySensor(coordinator),
+            SwtchLinkStatusSensor(coordinator),
+        ]
     )
 
 
@@ -307,3 +323,51 @@ class SwtchSensorEntity(SwtchCoordinatorEntity, SensorEntity):
             return None if meter is None else meter + self._energy_offset
 
         return value
+
+
+class SwtchSessionEnergySensor(SwtchCoordinatorEntity, SensorEntity):
+    """Energy used since the car was plugged in, retained after unplugging."""
+
+    _attr_device_class = SensorDeviceClass.ENERGY
+    _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
+    _attr_state_class = SensorStateClass.TOTAL
+    _attr_name = "Session energy"
+
+    def __init__(self, coordinator: SwtchDataUpdateCoordinator) -> None:
+        """Initialize the session sensor."""
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.api.host}_session_energy"
+
+    @property
+    def native_value(self) -> float | None:
+        """Return the energy accumulated since the latest plug-in."""
+        return self.coordinator.session_energy
+
+    @property
+    def last_reset(self) -> datetime | None:
+        """Return when the current session started."""
+        return self.coordinator.session_last_reset
+
+
+class SwtchLinkStatusSensor(SwtchCoordinatorEntity, SensorEntity):
+    """Expose connection health even when coordinator polling fails."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_name = "Link status"
+    _attr_options = ["connected", "auth_failed", "unreachable", "api_error"]
+
+    def __init__(self, coordinator: SwtchDataUpdateCoordinator) -> None:
+        """Initialize the link-status sensor."""
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.api.host}_link_status"
+
+    @property
+    def available(self) -> bool:
+        """Remain available to report a failed connection."""
+        return True
+
+    @property
+    def native_value(self) -> str | None:
+        """Return the outcome of the latest poll."""
+        return self.coordinator.link_status

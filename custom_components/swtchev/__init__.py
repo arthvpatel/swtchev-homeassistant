@@ -1,3 +1,5 @@
+# Adds persistent beta controls adapted from DigitalN/Swtch-Switcher;
+# modified 2026-12-06. SPDX-License-Identifier: GPL-3.0-or-later
 """The Swtch EV Charger integration."""
 
 from __future__ import annotations
@@ -31,8 +33,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         scan_interval=entry.options.get(
             CONF_SCAN_INTERVAL, entry.data[CONF_SCAN_INTERVAL]
         ),
+        entry_id=entry.entry_id,
     )
 
+    await coordinator.async_load_state()
     await coordinator.async_config_entry_first_refresh()
 
     hass.data[DOMAIN][entry.entry_id] = {

@@ -2,11 +2,21 @@
 
 A HACS custom integration for Swtch / Joint Tech EVL007 chargers using the charger's local API.
 
+> **Version 1.1.0:** adds current-limit control, pause/resume, session energy,
+> network health, and dynamic factory-password discovery. Back up Home Assistant
+> before updating.
+
 ## Features
 
+- Current limit control from 6 A to the charger's reported hardware ceiling.
+- Pause/resume switch that changes the current limit only; it does not switch
+  the charger out of Swtch's OCPP mode. The remembered resume limit survives
+  Home Assistant restarts.
+- Session energy since plug-in, retained after unplugging and across restarts.
+- Swtch network online and Home Assistant link-status diagnostics.
 - UI config flow for:
   - IP address
-  - Admin password, only if the charger requires one (the integration logs in and renews its token automatically)
+  - Admin password fallback; factory credentials are read from the charger when possible
   - Energy shown in the charger app (optional, see [Matching the app's energy](#matching-the-apps-energy))
   - Scan interval (seconds)
   - Timeout (seconds)
@@ -21,6 +31,8 @@ A HACS custom integration for Swtch / Joint Tech EVL007 chargers using the charg
   - Power
   - Meter Raw (disabled by default)
   - Energy (cumulative meter reading)
+  - Session energy
+  - Link status
   - Firmware
   - Mode
 - Creates diagnostic sensors for Ethernet and Wi-Fi network details:
@@ -31,6 +43,7 @@ A HACS custom integration for Swtch / Joint Tech EVL007 chargers using the charg
   - Interface state and online status
 - Creates binary sensors for:
   - Online
+  - Swtch network online
   - Occupied
   - Connected
   - Active
@@ -48,7 +61,26 @@ Upload this repository with the `custom_components/swtchev/` folder intact.
 4. Go to **Settings -> Devices & services -> Add integration**.
 5. Search for **Swtch EV Charger**.
 6. Enter the charger IP address, scan interval, and timeout.
-7. If the charger requires a login (newer firmware), confirm the admin password. It is pre-filled with the charger's factory password; replace it if you changed the password. Chargers on older firmware need no password and skip this step.
+7. If authentication is required, the integration tries to read the factory login
+   from the charger's web interface and sign in automatically. If that fails,
+   enter the admin password when prompted. Chargers on older firmware need no
+   password and skip this step.
+
+## Version 1.1.0
+
+Install through HACS using the [GitHub releases](https://github.com/arthvpatel/swtchev-homeassistant/releases),
+or install the `custom_components/swtchev/` folder into
+`config/custom_components/swtchev/` and restart Home Assistant. Existing entries
+will load the new entities; add the integration if this is a fresh setup. The
+current-limit number shows the charger's reported limit; the pause switch
+suspends output while leaving the session and Swtch network connection intact.
+Test controls only when it is safe to interrupt charging. Current-limit control
+was verified against a charger API response, but pause and current changes have
+not been exercised on physical hardware.
+
+Session reset relies on the charger reporting `isOccupied` as false after
+unplugging; confirm that behavior on your firmware before relying on session
+totals.
 
 ## Matching the app's energy
 
@@ -58,9 +90,17 @@ The charger's meter value does not always equal the kWh shown in the charger app
 
 ## Authentication
 
-Setup first tries the charger without a password, as older firmware needs none. If the charger rejects that, the integration asks for the admin password. If a charger set up without a password later starts requiring one (for example after a firmware update), Home Assistant asks for it through a reauthentication prompt.
+Setup first tries the charger without a password, as older firmware needs none.
+If the charger rejects that, the integration reads the factory login from the
+charger's web interface and signs in automatically. If that is unavailable or
+no longer works, setup asks for the admin password. An existing entry without a
+saved password also tries automatic login if the charger later requires one.
 
-With a password, the integration logs in to the charger the same way its web interface does and gets a new access token before the current one expires (tokens last 24 hours). During setup, it reads the factory admin password from the charger web interface, which logs in with it automatically, and pre-fills the password field. If you changed the password, enter yours instead.
+Authentication uses the same local login as the charger's web interface and
+renews the access token before it expires. A manually entered password is saved
+with the integration; an automatically discovered factory password is kept in
+memory and read again when needed. If you changed the factory password, enter
+yours when prompted.
 
 Anyone on your network can use the factory password to control the charger. Consider changing it in the charger web interface, then entering the new password in Home Assistant under **Configure**.
 
@@ -68,9 +108,17 @@ The charger accepts only one login session at a time. Opening the charger web in
 
 The login request is encrypted with a key built into the charger's web interface (firmware v1.3.57). If a login is rejected, the integration reads the key from the charger web interface in case a firmware update changed it. A firmware update that changes how the login works could still stop it from working.
 
-### Finding the factory password
+### Automatic password discovery and manual fallback
 
-If setup says it couldn't read the factory password, you can find it yourself:
+When authentication is required, the integration reads the charger's current
+web page and follows its same-origin JavaScript bundle links, so it does not
+rely on a versioned filename. It extracts the factory username and password
+when the bundle exposes them. After a previously working login is rejected, it
+fetches the current bundle again and retries with updated credentials or
+encryption settings. If a firmware update changes how the bundle exposes
+credentials, automatic discovery may stop working; use this fallback:
+
+If setup says it couldn't read a working password, you can find it yourself:
 
 1. In a browser, open `view-source:http://<charger-ip>/`.
 2. Click the script link in the page, for example `/assets/index-CnGe0hkn.js`. The name changes between firmware versions.
@@ -118,6 +166,16 @@ custom_components/swtchev/
   webui.py
   en.json
 ```
+
+## Credits and license
+
+The current-limit and pause/resume control features, along with session-energy
+and network-health behavior, are adapted from
+[DigitalN/Swtch-Switcher](https://github.com/DigitalN/Swtch-Switcher),
+licensed under **GNU GPL-3.0-or-later**. This modified integration is also
+licensed under GPL-3.0-or-later; see [LICENSE](LICENSE). The existing
+Swtch-Switcher project is the source of the control feature design and protocol
+details. This release preserves this repository's `swtchev` integration domain.
 
 ## Notes
 

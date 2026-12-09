@@ -1,3 +1,5 @@
+# Extends dynamic credential discovery for the Swtch-Switcher beta;
+# modified 2026-12-06. SPDX-License-Identifier: GPL-3.0-or-later
 """Read login settings from the charger web UI's JavaScript."""
 
 from __future__ import annotations
@@ -53,14 +55,17 @@ async def async_fetch_settings(
     try:
         async with session.get(base, timeout=client_timeout) as resp:
             page = await resp.text()
+        combined = WebUiSettings()
         for src in _SCRIPT_RE.findall(page):
             url = urljoin(base, src)
             if not url.startswith(base):
                 continue
             async with session.get(url, timeout=client_timeout) as resp:
                 settings = parse_script(await resp.text())
-            if settings.public_key or settings.password:
-                return settings
+            combined.public_key = combined.public_key or settings.public_key
+            combined.iv = combined.iv or settings.iv
+            combined.username = combined.username or settings.username
+            combined.password = combined.password or settings.password
     except (asyncio.TimeoutError, aiohttp.ClientError):
         return None
-    return WebUiSettings()
+    return combined
