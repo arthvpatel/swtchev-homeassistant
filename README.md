@@ -2,8 +2,9 @@
 
 A HACS custom integration for Swtch / Joint Tech EVL007 chargers using the charger's local API.
 
-> **Beta 1.1.0-beta.1:** adds charger controls; those controls have not been
-> validated on physical hardware. Back up Home Assistant before testing.
+> **Version 1.1.0:** adds current-limit control, pause/resume, session energy,
+> network health, and dynamic factory-password discovery. Back up Home Assistant
+> before updating.
 
 ## Features
 
@@ -65,16 +66,17 @@ Upload this repository with the `custom_components/swtchev/` folder intact.
    enter the admin password when prompted. Chargers on older firmware need no
    password and skip this step.
 
-## Testing the beta
+## Version 1.1.0
 
-In HACS, enable beta versions for this custom integration and select
-`1.1.0-beta.1` from the [GitHub releases](https://github.com/arthvpatel/swtchev-homeassistant/releases).
-Alternatively, install the `custom_components/swtchev/` folder into
+Install through HACS using the [GitHub releases](https://github.com/arthvpatel/swtchev-homeassistant/releases),
+or install the `custom_components/swtchev/` folder into
 `config/custom_components/swtchev/` and restart Home Assistant. Existing entries
 will load the new entities; add the integration if this is a fresh setup. The
 current-limit number shows the charger's reported limit; the pause switch
 suspends output while leaving the session and Swtch network connection intact.
-Test controls only when it is safe to interrupt charging.
+Test controls only when it is safe to interrupt charging. Current-limit control
+was verified against a charger API response, but pause and current changes have
+not been exercised on physical hardware.
 
 Session reset relies on the charger reporting `isOccupied` as false after
 unplugging; confirm that behavior on your firmware before relying on session
@@ -167,12 +169,13 @@ custom_components/swtchev/
 
 ## Credits and license
 
-The current-limit, pause/resume, session-energy, and network-health features in
-this beta are adapted from [DigitalN/Swtch-Switcher](https://github.com/DigitalN/Swtch-Switcher),
+The current-limit and pause/resume control features, along with session-energy
+and network-health behavior, are adapted from
+[DigitalN/Swtch-Switcher](https://github.com/DigitalN/Swtch-Switcher),
 licensed under **GNU GPL-3.0-or-later**. This modified integration is also
 licensed under GPL-3.0-or-later; see [LICENSE](LICENSE). The existing
 Swtch-Switcher project is the source of the control feature design and protocol
-details. This beta preserves this repository's `swtchev` integration domain.
+details. This release preserves this repository's `swtchev` integration domain.
 
 ## Notes
 
